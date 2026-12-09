@@ -4,21 +4,33 @@ const SHEET_ID = "1ekqS81gko96DVkrFsBkg2-bQiF3oAcHkXd02oHJQ1R4";
 
 function formatPrivateKey(raw?: string): string {
   if (!raw) return "";
-  let key = raw.trim();
-  // 앞뒤 큰따옴표/작은따옴표 제거
-  key = key.replace(/^["']+|["']+$/g, "");
-  // 이중 이스케이프(\\n) 및 일반 이스케이프(\n) 모두 실제 줄바꿈으로 변환
+  let key = raw.trim().replace(/^["']+|["']+$/g, "");
   key = key.replace(/\\\\n/g, "\n").replace(/\\n/g, "\n");
-  // 헤더와 푸터 앞뒤 공백 정리
-  key = key
-    .replace(/-----BEGIN PRIVATE KEY-----\s*/g, "-----BEGIN PRIVATE KEY-----\n")
-    .replace(/\s*-----END PRIVATE KEY-----/g, "\n-----END PRIVATE KEY-----\n");
-  return key.trim();
+
+  const begin = "-----BEGIN PRIVATE KEY-----";
+  const end = "-----END PRIVATE KEY-----";
+
+  if (key.includes(begin) && key.includes(end)) {
+    const body = key
+      .split(begin)[1]
+      .split(end)[0]
+      .replace(/\s+/g, "");
+    const wrapped = body.match(/.{1,64}/g)?.join("\n") || body;
+    return `${begin}\n${wrapped}\n${end}\n`;
+  }
+  return key;
 }
 
 export async function getSheetsClient() {
   const clientEmail = (process.env.GOOGLE_CLIENT_EMAIL || "").trim().replace(/^["']+|["']+$/g, "");
-  const privateKey = formatPrivateKey(process.env.GOOGLE_PRIVATE_KEY);
+  const rawKey = process.env.GOOGLE_PRIVATE_KEY || "";
+  const privateKey = formatPrivateKey(rawKey);
+
+  if (!clientEmail || !privateKey.includes("BEGIN PRIVATE KEY")) {
+    throw new Error(
+      `키 형식 오류 (email길이:${clientEmail.length}, key길이:${rawKey.length}, 시작문자:${rawKey.trim().slice(0, 15)})`
+    );
+  }
 
   const auth = new google.auth.GoogleAuth({
     credentials: {
@@ -34,6 +46,8 @@ export async function getSheetsClient() {
   return google.sheets({ version: "v4", auth });
 }
 
+type SheetRow = Record<string, string | number>;
+
 export async function getAllSheetData() {
   const sheets = await getSheetsClient();
   const [s1, comm, wod] = await Promise.all([
@@ -42,10 +56,10 @@ export async function getAllSheetData() {
     sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: "today_wod!A:C" }),
   ]);
 
-  const parseRows = (rows: any[][] | undefined, headers: string[]) => {
+  const parseRows = (rows: string[][] | null | undefined, headers: string[]): SheetRow[] => {
     if (!rows || rows.length <= 1) return [];
     return rows.slice(1).map((r, idx) => {
-      const obj: any = { _rowIndex: idx + 2 };
+      const obj: SheetRow = { _rowIndex: idx + 2 };
       headers.forEach((h, i) => {
         let val = r[i] ?? "";
         if (h === "password") {
@@ -64,7 +78,7 @@ export async function getAllSheetData() {
   };
 }
 
-export async function appendRow(sheetName: string, values: any[]) {
+export async function appendRow(sheetName: string, values: (string | number)[]) {
   const sheets = await getSheetsClient();
   await sheets.spreadsheets.values.append({
     spreadsheetId: SHEET_ID,
@@ -74,7 +88,7 @@ export async function appendRow(sheetName: string, values: any[]) {
   });
 }
 
-export async function overwriteSheet(sheetName: string, headers: string[], rows: any[][]) {
+export async function overwriteSheet(sheetName: string, headers: string[], rows: (string | number)[][]) {
   const sheets = await getSheetsClient();
   await sheets.spreadsheets.values.clear({
     spreadsheetId: SHEET_ID,
