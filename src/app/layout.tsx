@@ -1,3 +1,4 @@
+import IosInstallPrompt from "@/components/IosInstallPrompt";
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko">
       <body className="bg-[#090D16] text-slate-50 antialiased selection:bg-sky-500/30">
         {children}
+        <IosInstallPrompt />
       </body>
     </html>
   );
