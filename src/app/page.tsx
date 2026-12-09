@@ -2,20 +2,21 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import {
-  BarChart3, Trophy, Flame, RefreshCw, LogOut, Plus,
+  BarChart3, Trophy, Flame, Timer, RefreshCw, LogOut, Plus,
   Settings, Trash2, Save, Download
 } from 'lucide-react';
+import WodTimer from '@/components/WodTimer';
 
 const EXERCISE_LIST = [
   'Power Clean', 'Squat Clean', 'Power Snatch', 'Squat Snatch',
-  'Deadlift', 'Back Squat', "Front Squat", 'Shoulder Press',
+  'Deadlift', 'Back Squat', 'Front Squat', 'Shoulder Press',
   'Thruster', 'Bench Press', 'Jerk', 'Overhead Squat'
 ];
 
 const RENAME_MAP: Record<string, string> = {
   'Power Clean': 'P.Clean', 'Squat Clean': 'S.Clean',
   'Power Snatch': 'P.Snatch', 'Squat Snatch': 'S.Snatch',
-  'Deadlift': 'Dead', 'Back Squat': 'B.Squat', "Front Squat": "F.Squat",
+  'Deadlift': 'Dead', 'Back Squat': 'B.Squat', 'Front Squat': 'F.Squat',
   'Shoulder Press': 'S.Press', 'Thruster': 'Thrust',
   'Bench Press': 'Bench', 'Jerk': 'Jerk',
   'Overhead Squat': 'OHS'
@@ -51,7 +52,7 @@ export default function Like1RMApp() {
   const [regGender, setRegGender] = useState('남성');
   const [regPw, setRegPw] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'record' | 'rank' | 'lounge'>('record');
+  const [activeTab, setActiveTab] = useState<'record' | 'rank' | 'lounge' | 'timer'>('record');
   const [subTab, setSubTab] = useState<'balance' | 'trend' | 'manage'>('balance');
 
   const [showPrModal, setShowPrModal] = useState(false);
@@ -358,7 +359,7 @@ export default function Like1RMApp() {
         )}
       </header>
 
-      {!user ? (
+      {!user && activeTab !== 'timer' ? (
         <div className="bg-slate-900/90 border border-white/10 rounded-2xl p-4 mb-5 shadow-lg">
           <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl mb-3">
             <button
@@ -824,8 +825,10 @@ export default function Like1RMApp() {
         </div>
       )}
 
+      {activeTab === 'timer' && <WodTimer />}
+
       <nav className="fixed bottom-0 left-0 right-0 z-40 bg-[#0B111E]/95 backdrop-blur-lg border-t border-white/10 pb-safe">
-        <div className="max-w-lg mx-auto grid grid-cols-3 h-16">
+        <div className="max-w-lg mx-auto grid grid-cols-4 h-16">
           <button
             onClick={() => setActiveTab('record')}
             className={`flex flex-col items-center justify-center gap-1 transition ${
@@ -833,7 +836,7 @@ export default function Like1RMApp() {
             }`}
           >
             <BarChart3 className="w-5 h-5" />
-            <span className="text-[11px] font-extrabold">내 기록 · 분석</span>
+            <span className="text-[10px] font-extrabold">내 기록 · 분석</span>
           </button>
           <button
             onClick={() => setActiveTab('rank')}
@@ -842,7 +845,7 @@ export default function Like1RMApp() {
             }`}
           >
             <Trophy className="w-5 h-5" />
-            <span className="text-[11px] font-extrabold">박스 랭킹</span>
+            <span className="text-[10px] font-extrabold">박스 랭킹</span>
           </button>
           <button
             onClick={() => setActiveTab('lounge')}
@@ -851,7 +854,16 @@ export default function Like1RMApp() {
             }`}
           >
             <Flame className="w-5 h-5" />
-            <span className="text-[11px] font-extrabold">WOD & 라운지</span>
+            <span className="text-[10px] font-extrabold">WOD & 라운지</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('timer')}
+            className={`flex flex-col items-center justify-center gap-1 transition ${
+              activeTab === 'timer' ? 'text-lime-400' : 'text-slate-500'
+            }`}
+          >
+            <Timer className="w-5 h-5" />
+            <span className="text-[10px] font-extrabold">WOD 타이머</span>
           </button>
         </div>
       </nav>
