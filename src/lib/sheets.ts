@@ -48,34 +48,38 @@ export async function getSheetsClient() {
 
 type SheetRow = Record<string, string | number>;
 
-export async function getAllSheetData() {
+// route.ts에서 호출하는 readSheet 함수 복원
+export async function readSheet(sheetName: string): Promise<SheetRow[]> {
   const sheets = await getSheetsClient();
-  const [s1, comm, wod] = await Promise.all([
-    sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: "Sheet1!A:G" }),
-    sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: "comments!A:C" }),
-    sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: "today_wod!A:C" }),
-  ]);
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SHEET_ID,
+    range: `${sheetName}!A:Z`,
+  });
 
-  const parseRows = (rows: string[][] | null | undefined, headers: string[]): SheetRow[] => {
-    if (!rows || rows.length <= 1) return [];
-    return rows.slice(1).map((r, idx) => {
-      const obj: SheetRow = { _rowIndex: idx + 2 };
-      headers.forEach((h, i) => {
-        let val = r[i] ?? "";
-        if (h === "password") {
-          val = String(val).replace(/'/g, "").trim().replace(/\.0$/, "");
-        }
-        obj[h] = val;
-      });
-      return obj;
+  const rows = res.data.values;
+  if (!rows || rows.length <= 1) return [];
+
+  const headers = rows[0].map((h) => String(h).toLowerCase().trim());
+  return rows.slice(1).map((r, idx) => {
+    const obj: SheetRow = { _rowIndex: idx + 2 };
+    headers.forEach((h, i) => {
+      let val = r[i] ?? "";
+      if (h === "password") {
+        val = String(val).replace(/'/g, "").trim().replace(/\.0$/, "");
+      }
+      obj[h] = val;
     });
-  };
+    return obj;
+  });
+}
 
-  return {
-    sheet1: parseRows(s1.data.values, ["name", "exercise", "weight", "date", "password", "gender", "memo"]),
-    comments: parseRows(comm.data.values, ["name", "comment", "date"]),
-    today_wod: parseRows(wod.data.values, ["date", "workout", "description"]),
-  };
+export async function getAllSheetData() {
+  const [sheet1, comments, today_wod] = await Promise.all([
+    readSheet("Sheet1"),
+    readSheet("comments"),
+    readSheet("today_wod"),
+  ]);
+  return { sheet1, comments, today_wod };
 }
 
 export async function appendRow(sheetName: string, values: (string | number)[]) {
