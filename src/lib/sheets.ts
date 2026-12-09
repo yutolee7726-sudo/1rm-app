@@ -1,4 +1,4 @@
-﻿import { google } from 'googleapis';
+import { google } from 'googleapis';
 
 const SHEET_ID = '1ekqS81gko96DVkrFsBkg2-bQiF3oAcHkXd02oHJQ1R4';
 

@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, overwriteSheet } from '@/lib/sheets';
 
 export const dynamic = 'force-dynamic';
