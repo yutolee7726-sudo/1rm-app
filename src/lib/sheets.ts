@@ -48,7 +48,6 @@ export async function getSheetsClient() {
 
 type SheetRow = Record<string, string | number>;
 
-// route.ts에서 호출하는 readSheet 함수 복원
 export async function readSheet(sheetName: string): Promise<SheetRow[]> {
   const sheets = await getSheetsClient();
   const res = await sheets.spreadsheets.values.get({
