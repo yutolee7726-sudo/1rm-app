@@ -8,14 +8,14 @@ import {
 
 const EXERCISE_LIST = [
   'Power Clean', 'Squat Clean', 'Power Snatch', 'Squat Snatch',
-  'Deadlift', 'Back Squat', 'Shoulder Press',
+  'Deadlift', 'Back Squat', "Front Squat", 'Shoulder Press',
   'Thruster', 'Bench Press', 'Jerk', 'Overhead Squat'
 ];
 
 const RENAME_MAP: Record<string, string> = {
   'Power Clean': 'P.Clean', 'Squat Clean': 'S.Clean',
   'Power Snatch': 'P.Snatch', 'Squat Snatch': 'S.Snatch',
-  'Deadlift': 'Dead', 'Back Squat': 'B.Squat',
+  'Deadlift': 'Dead', 'Back Squat': 'B.Squat', "Front Squat": "F.Squat",
   'Shoulder Press': 'S.Press', 'Thruster': 'Thrust',
   'Bench Press': 'Bench', 'Jerk': 'Jerk',
   'Overhead Squat': 'OHS'
