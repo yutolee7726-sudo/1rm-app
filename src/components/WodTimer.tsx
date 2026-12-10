@@ -5,6 +5,65 @@ import { useState, useEffect, useRef, useCallback } from "react";
 type TimerMode = "FORTIME" | "AMRAP" | "EMOM" | "TABATA";
 type Phase = "IDLE" | "PREP" | "WORK" | "REST" | "DONE";
 
+// 숫자 입력을 편하게 해주는 전용 입력 컴포넌트 (클릭 시 전체선택 + 빈칸 지우기 허용)
+function SmartNumberInput({
+  value,
+  onChange,
+  min = 0,
+  max = 999,
+  disabled = false,
+}: {
+  value: number;
+  onChange: (val: number) => void;
+  min?: number;
+  max?: number;
+  disabled?: boolean;
+}) {
+  const [text, setText] = useState<string>(String(value));
+
+  useEffect(() => {
+    setText(String(value));
+  }, [value]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // 숫자 이외 문자 제거
+    const raw = e.target.value.replace(/[^0-9]/g, "");
+    setText(raw);
+
+    if (raw !== "") {
+      const num = Math.min(max, Number(raw));
+      onChange(num);
+    }
+  };
+
+  const handleBlur = () => {
+    // 입력창에서 포커스가 벗어날 때 빈칸이거나 최소값 미만이면 자동 보정
+    if (text === "" || Number(text) < min) {
+      const fallback = min;
+      setText(String(fallback));
+      onChange(fallback);
+    } else {
+      const clamped = Math.min(max, Math.max(min, Number(text)));
+      setText(String(clamped));
+      onChange(clamped);
+    }
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={text}
+      disabled={disabled}
+      onFocus={(e) => e.target.select()}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      className="w-full bg-[#090D16] border border-white/10 focus:border-[#38BDF8] focus:outline-none rounded-lg px-3 py-2 text-slate-100 font-bold disabled:opacity-50"
+    />
+  );
+}
+
 export default function WodTimer() {
   const [mode, setMode] = useState<TimerMode>("AMRAP");
   const [prepSec, setPrepSec] = useState<number>(10);
@@ -362,28 +421,24 @@ export default function WodTimer() {
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div>
             <label className="block text-xs text-slate-400 mb-1">준비 카운트다운 (초)</label>
-            <input
-              type="number"
+            <SmartNumberInput
               min={0}
-              max={30}
+              max={60}
               value={prepSec}
               disabled={isRunning}
-              onChange={(e) => setPrepSec(Math.max(0, Number(e.target.value)))}
-              className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+              onChange={setPrepSec}
             />
           </div>
 
           {mode === "FORTIME" && (
             <div>
               <label className="block text-xs text-slate-400 mb-1">타임캡 (분 · 0=무제한)</label>
-              <input
-                type="number"
+              <SmartNumberInput
                 min={0}
                 max={99}
                 value={capMin}
                 disabled={isRunning}
-                onChange={(e) => setCapMin(Math.max(0, Number(e.target.value)))}
-                className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+                onChange={setCapMin}
               />
             </div>
           )}
@@ -391,14 +446,12 @@ export default function WodTimer() {
           {mode === "AMRAP" && (
             <div>
               <label className="block text-xs text-slate-400 mb-1">총 운동 시간 (분)</label>
-              <input
-                type="number"
+              <SmartNumberInput
                 min={1}
                 max={99}
                 value={amrapMin}
                 disabled={isRunning}
-                onChange={(e) => setAmrapMin(Math.max(1, Number(e.target.value)))}
-                className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+                onChange={setAmrapMin}
               />
             </div>
           )}
@@ -407,27 +460,22 @@ export default function WodTimer() {
             <>
               <div>
                 <label className="block text-xs text-slate-400 mb-1">라운드당 시간 (초)</label>
-                <input
-                  type="number"
-                  min={10}
+                <SmartNumberInput
+                  min={5}
                   max={600}
-                  step={10}
                   value={emomIntervalSec}
                   disabled={isRunning}
-                  onChange={(e) => setEmomIntervalSec(Math.max(10, Number(e.target.value)))}
-                  className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+                  onChange={setEmomIntervalSec}
                 />
               </div>
               <div>
                 <label className="block text-xs text-slate-400 mb-1">총 라운드 수</label>
-                <input
-                  type="number"
+                <SmartNumberInput
                   min={1}
                   max={60}
                   value={emomRounds}
                   disabled={isRunning}
-                  onChange={(e) => setEmomRounds(Math.max(1, Number(e.target.value)))}
-                  className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+                  onChange={setEmomRounds}
                 />
               </div>
             </>
@@ -437,40 +485,32 @@ export default function WodTimer() {
             <>
               <div>
                 <label className="block text-xs text-slate-400 mb-1">운동 시간 Work (초)</label>
-                <input
-                  type="number"
+                <SmartNumberInput
                   min={5}
                   max={300}
-                  step={5}
                   value={workSec}
                   disabled={isRunning}
-                  onChange={(e) => setWorkSec(Math.max(5, Number(e.target.value)))}
-                  className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+                  onChange={setWorkSec}
                 />
               </div>
               <div>
                 <label className="block text-xs text-slate-400 mb-1">휴식 시간 Rest (초)</label>
-                <input
-                  type="number"
+                <SmartNumberInput
                   min={0}
                   max={300}
-                  step={5}
                   value={restSec}
                   disabled={isRunning}
-                  onChange={(e) => setRestSec(Math.max(0, Number(e.target.value)))}
-                  className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+                  onChange={setRestSec}
                 />
               </div>
               <div>
                 <label className="block text-xs text-slate-400 mb-1">총 라운드 수</label>
-                <input
-                  type="number"
+                <SmartNumberInput
                   min={1}
                   max={50}
                   value={tabataRounds}
                   disabled={isRunning}
-                  onChange={(e) => setTabataRounds(Math.max(1, Number(e.target.value)))}
-                  className="w-full bg-[#090D16] border border-white/10 rounded-lg px-3 py-2 text-slate-100 font-bold"
+                  onChange={setTabataRounds}
                 />
               </div>
             </>
